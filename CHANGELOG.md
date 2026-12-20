@@ -8,6 +8,12 @@ adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+    * Release pipeline: publishing a GitHub release tests, builds `ghcr.io/cyic/stockyard:<tag>` and deploys
+      that image to DigitalOcean App Platform as the `warren` worker
+
+### Changed
+    * `.do/app.yml` runs the CI-built image by digest instead of building on DigitalOcean on every push to `main`
 ### Fixed
     * Yahoo Finance rate limits are always reported as rate limits. yfinance swallows some of them and returns
       empty statements, which produced partial reports or "no data" for valid tickers and cached them for the
