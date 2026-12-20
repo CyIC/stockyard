@@ -32,7 +32,15 @@ ENV MPLCONFIGDIR=/home/vscode/.cache/matplotlib
 # tries to open a GUI dialog, which in a container has nothing to draw on, and fails with
 # "signing failed: Timeout" -- the exact failure this repo hits when commit.gpgsign is true
 # and no graphical agent is reachable.
-RUN apt-get update \
+#
+# TEMPORARY WORKAROUND (added 2026-12-20) -- the `rm` of yarn*.list below.
+# The base image ships a Yarn apt source (dl.yarnpkg.com) whose signing key was rotated, so
+# `apt-get update` fails with "NO_PUBKEY 62D54FD4003F6525 ... repository is not signed" and
+# aborts the build. This project does not use Yarn or Node, so the source is simply dropped.
+# Remove the `rm` once the base image ships the current Yarn key: build without it, and if
+# `apt-get update` succeeds, the workaround is no longer needed.
+RUN rm -f /etc/apt/sources.list.d/yarn*.list \
+    && apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         gnupg2 \
         pinentry-curses \
