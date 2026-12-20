@@ -108,3 +108,24 @@ def test_release_workflow_tests_then_builds_then_deploys():
     assert "digitalocean/app_action/deploy@v2" in workflow and "app_spec_location: .do/app.yml" in workflow
     assert "WARREN_DIGEST: ${{ needs.build.outputs.digest }}" in workflow
     assert "environment: production" in workflow and "packages: write" in workflow
+
+
+def test_dev_container_forwards_the_windows_gpg_agent_for_signing():
+    devcontainer = (ROOT / ".devcontainer" / "devcontainer.json").read_text(encoding="utf-8")
+    post_start = (ROOT / ".devcontainer" / "postStart.sh").read_text(encoding="utf-8")
+
+    # Opt-in per developer: a named volume that is empty unless they bound it to Gpg4win's socket folder.
+    assert '"source=stockyard-host-gnupg,target=/mnt/host-gnupg,type=volume,readonly"' in devcontainer
+    assert '"postStartCommand": "bash .devcontainer/postStart.sh' in devcontainer
+    assert "S.gpg-agent.extra" in post_start  # the restricted socket meant for forwarding
+    assert "no-autostart" in post_start  # never fall back silently to a keyless local agent
+    assert "gpg_agent_relay.py" in post_start
+
+
+def test_dev_container_starts_on_any_host():
+    """Anyone can clone and open it: no mount depends on a host path, env var or OS-specific folder."""
+    devcontainer = (ROOT / ".devcontainer" / "devcontainer.json").read_text(encoding="utf-8")
+    mounts = re.findall(r'"source=([^,"]+),target=[^,"]+,type=(\w+)', devcontainer)
+
+    assert mounts and all(kind == "volume" for _, kind in mounts)
+    assert "localEnv" not in devcontainer
