@@ -1,7 +1,7 @@
 .PHONY: docker-lint docker-build docker-run clean build run
 
 docker-lint:
-    docker run --rm -i hadolint/hadolint < Dockerfile
+	docker run --rm -i hadolint/hadolint < Dockerfile
 
 docker-build:
     docker buildx build -t stockyard:latest .
