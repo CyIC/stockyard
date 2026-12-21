@@ -4,14 +4,14 @@ docker-lint:
 	docker run --rm -i hadolint/hadolint < Dockerfile
 
 docker-build:
-    docker buildx build -t stockyard:latest .
+	docker buildx build -t stockyard:latest .
 
 docker-run: docker-build
-    docker run -it --rm --env-file ./.env stockyard:latest
+	docker run -it --rm --env-file ./.env stockyard:latest
 
 clean:
-    docker system prune -af --volumes
-    docker builder prune -af
+	docker system prune -af --volumes
+	docker builder prune -af
 
 build: docker-build
 
