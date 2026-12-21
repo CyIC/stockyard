@@ -22,7 +22,11 @@
         // the container while the host copy is left alone.
         "source=cyicbot-tox,target=${containerWorkspaceFolder}/.tox,type=volume",
         // Persists wheel downloads across rebuilds; pandas/scipy/matplotlib are slow to refetch.
-        "source=cyicbot-pip-cache,target=/home/vscode/.cache/pip,type=volume"
+        "source=cyicbot-pip-cache,target=/home/vscode/.cache/pip,type=volume",
+        // Optional commit signing through a Windows host's Gpg4win agent (see README.md). Docker
+        // creates this volume empty for anyone who hasn't bound it to their %LOCALAPPDATA%\gnupg,
+        // so the container starts on any host and postStart.sh simply skips signing.
+        "source=stockyard-host-gnupg,target=/mnt/host-gnupg,type=volume,readonly"
     ],
 
     "containerEnv": {
@@ -35,6 +39,8 @@
 
     "remoteUser": "vscode",
     "postCreateCommand": "bash .devcontainer/postCreate.sh ${containerWorkspaceFolder}",
+    // Every start: relay gpg-agent to the Windows host so commits are signed with the Kleopatra key.
+    "postStartCommand": "bash .devcontainer/postStart.sh",
 
     "customizations": {
         "vscode": {
