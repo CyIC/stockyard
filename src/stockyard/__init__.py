@@ -9,4 +9,4 @@ Full license in LICENSE.md
 __author__ = "J.A. Simmons V"
 __maintainer__ = "J.A. Simmons V"
 __email__ = "simmonsj@jasimmonsv.com"
-__version__ = "0.1.0"
+__version__ = "1.0.0"
