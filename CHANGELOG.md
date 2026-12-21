@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 
-## [Unreleased]
+## [1.0.1] - 2026-12-21
 
 ### Added
     * Release pipeline: publishing a GitHub release tests, builds `ghcr.io/cyic/stockyard:<tag>` and deploys
