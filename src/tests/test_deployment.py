@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Container healthchecks must run against the real package (design §16 defect 6)."""
+import configparser
 import re
 import subprocess
 import sys
@@ -129,3 +130,29 @@ def test_dev_container_starts_on_any_host():
 
     assert mounts and all(kind == "volume" for _, kind in mounts)
     assert "localEnv" not in devcontainer
+
+
+def test_makefile_recipes_are_indented_with_tabs():
+    """Recipe lines need tabs: make rejects spaces with 'missing separator'."""
+    recipes = [line for line in (ROOT / "Makefile").read_text(encoding="utf-8").splitlines() if line[:1] in (" ", "\t")]
+    assert recipes and all(line.startswith("\t") for line in recipes)
+
+
+def _editorconfig():
+    config = configparser.ConfigParser(interpolation=None)
+    config.read_string("[root]\n" + (ROOT / ".editorconfig").read_text(encoding="utf-8"))
+    return config
+
+
+def test_editorconfig_matches_the_formatters_and_spares_recorded_data():
+    config = _editorconfig()
+    black = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["tool"]["black"]["line-length"]
+
+    assert config["root"]["root"] == "true"
+    assert config["*"]["end_of_line"] == "lf" and config["*"]["indent_size"] == "4"
+    assert config["*.py"]["max_line_length"] == str(black)
+    assert config["{Makefile,makefile,GNUmakefile,*.mk}"]["indent_style"] == "tab"
+    assert config["*.{bat,cmd}"]["end_of_line"] == "crlf"
+    fixtures = config["src/tests/fixtures/**"]  # recorded Yahoo data: CRLF, 1-space indents, never reformatted
+    assert all(value == "unset" for value in fixtures.values())
+    assert set(fixtures) >= {"end_of_line", "indent_size", "insert_final_newline", "trim_trailing_whitespace"}
