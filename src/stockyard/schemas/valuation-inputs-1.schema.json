@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/CyIC/stockyard/main/src/stockyard/schemas/valuation-inputs-1.schema.json",
+  "title": "Stockyard valuation inputs",
+  "description": "Figures entered by hand from a prospectus or annual report, for valuing a company that Yahoo Finance does not cover.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "company",
+    "cik",
+    "source_document",
+    "units",
+    "balance_sheet_date",
+    "financial_company",
+    "operating_income_latest_year",
+    "operating_income_current_interim",
+    "operating_income_prior_interim",
+    "cash_and_short_term_investments",
+    "total_debt",
+    "stockholders_equity",
+    "goodwill_and_intangibles",
+    "shares_after_offering",
+    "options",
+    "restricted_stock_units",
+    "offer_price"
+  ],
+  "properties": {
+    "schema": {
+      "const": "stockyard.valuation-inputs/1",
+      "description": "Format and version of this file."
+    },
+    "company": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Company name."
+    },
+    "cik": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9]{10}$",
+      "description": "SEC company number, zero-padded to 10 digits; null if the company is not registered with the SEC."
+    },
+    "source_document": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Link to, or name of, the document the figures and page numbers refer to, e.g. the prospectus."
+    },
+    "units": {
+      "enum": [
+        "ones",
+        "thousands",
+        "millions",
+        "billions"
+      ],
+      "description": "Scale of every money amount and share count in this file. Per-share prices are always in whole currency units."
+    },
+    "balance_sheet_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$",
+      "description": "Date of the balance sheet, YYYY-MM-DD."
+    },
+    "financial_company": {
+      "type": "boolean",
+      "description": "True for banks, insurers and other lenders, which are valued on net assets only."
+    },
+    "operating_income_latest_year": {
+      "description": "Operating income (loss) for the latest full fiscal year. Negative for a loss.",
+      "$ref": "#/$defs/any"
+    },
+    "operating_income_current_interim": {
+      "description": "Operating income (loss) for the current year to date. 0 if the document has no interim period.",
+      "$ref": "#/$defs/any"
+    },
+    "operating_income_prior_interim": {
+      "description": "Operating income (loss) for the same months a year earlier. 0 if the document has no interim period.",
+      "$ref": "#/$defs/any"
+    },
+    "cash_and_short_term_investments": {
+      "description": "Cash, cash equivalents and short-term investments. For an IPO use the 'pro forma as adjusted' column of the Capitalization table, which already includes the money raised.",
+      "$ref": "#/$defs/non_negative"
+    },
+    "total_debt": {
+      "description": "Short-term and long-term debt. For an IPO use the 'pro forma as adjusted' column.",
+      "$ref": "#/$defs/non_negative"
+    },
+    "stockholders_equity": {
+      "description": "Total stockholders' equity (deficit). For an IPO use the 'pro forma as adjusted' column, which already converts preferred stock.",
+      "$ref": "#/$defs/any"
+    },
+    "goodwill_and_intangibles": {
+      "description": "Goodwill plus other intangible assets.",
+      "$ref": "#/$defs/non_negative"
+    },
+    "shares_after_offering": {
+      "description": "All classes of common shares outstanding; for an IPO, after the offering.",
+      "$ref": "#/$defs/positive"
+    },
+    "options": {
+      "$ref": "#/$defs/options",
+      "description": "Outstanding stock options. Value and strike are 0 if there are none."
+    },
+    "restricted_stock_units": {
+      "description": "Outstanding restricted stock units.",
+      "$ref": "#/$defs/non_negative"
+    },
+    "offer_price": {
+      "description": "Offer price per share. The same number twice once the price is set; null when there is no price, as for a private company.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/price_range"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "any": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "page"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page of the source document the figure is on."
+        }
+      }
+    },
+    "non_negative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "page"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page of the source document the figure is on."
+        }
+      }
+    },
+    "positive": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "page"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page of the source document the figure is on."
+        }
+      }
+    },
+    "options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "average_strike",
+        "page"
+      ],
+      "properties": {
+        "value": {
+          "type": "number",
+          "minimum": 0
+        },
+        "average_strike": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Weighted-average exercise price per share."
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page of the source document the figure is on."
+        }
+      }
+    },
+    "price_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "low",
+        "high",
+        "page"
+      ],
+      "properties": {
+        "low": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "high": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Page of the source document the figure is on."
+        }
+      }
+    }
+  }
+}

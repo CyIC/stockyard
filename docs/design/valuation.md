@@ -90,7 +90,13 @@ it. An automatic reader could later fill in the same file without changing anyth
 
 ## 6. The inputs file
 
-`stockyard.valuation-inputs/1`, JSON. The blank version arrives with whatever is known filled in:
+The format is defined by a JSON Schema that ships with the package,
+[`src/stockyard/schemas/valuation-inputs-1.schema.json`](../../src/stockyard/schemas/valuation-inputs-1.schema.json).
+That file is the contract: the code validates against it, and a test checks the example below against it.
+`stockyard schema valuation-inputs` prints it, so an agent can read the format without the repository.
+A breaking change gets a new file, `valuation-inputs-2.schema.json`.
+
+The blank version arrives with whatever is known filled in:
 the company name, CIK and prospectus link for an IPO, or only the name as typed when nothing was found.
 
 ```json
@@ -148,7 +154,8 @@ inputs file was used, that the figures were entered by hand and from which docum
 
 ## 8. Structure
 
-* `data/sec.py`: company search, filing list and industry code. `data/valuation_inputs.py`: the file's schema and checks.
+* `data/sec.py`: company search, filing list and industry code. `data/valuation_inputs.py`: loads the file, validates it
+  against the schema, and checks what a schema cannot (low price ≤ high price, file size).
 * `research/valuation.py`: one pure function over a small `ValuationInputs` record. Yahoo data and the inputs file both
   produce that record, so listed companies and IPOs share the same arithmetic.
 * Renderers and front ends as for every other section. The core still never imports Discord or matplotlib.
