@@ -21,7 +21,7 @@ stockyard risk-reward MSFT --json       # one section (same envelope, one key in
 
 | Command | `sections` key |
 |---|---|
-| `report` | all nine, in the order below |
+| `report` | all ten, in the order below |
 | `fundamentals` | `fundamentals` |
 | `past-sales` | `past_sales` |
 | `past-eps` | `past_eps` |
@@ -31,6 +31,7 @@ stockyard risk-reward MSFT --json       # one section (same envelope, one key in
 | `revenue-growth` | `revenue_growth` |
 | `earnings-growth` | `earnings_growth` |
 | `risk-reward` | `risk_reward` |
+| `valuation` | `valuation` (`--return PERCENT` sets the required return, 2 to 50, default 9) |
 
 ## Exit codes
 
@@ -86,6 +87,7 @@ Conventions:
 | `revenue_growth` | `years[]` (`fiscal_year`, `revenue`, `change`, `pct_change`); `average_growth`; `ttm_dividends_per_share`; `dividend_yield`; `present_price`; `ttm_eps`; `current_pe`; `eps_cagr`; `lynch_ratio` |
 | `earnings_growth` | `years[]` (`fiscal_year`, `net_income`, `change`, `pct_change`) |
 | `risk_reward` | `present_price`; `average_pe_high`; `projected_eps`; `forecast_high`; `price_target_appreciation`; `lows[]` (`name`, `value`, `zones`, `position`, `up_down_ratio`); `eps_points[]` (`announced`, `ttm_eps`); `eps_forecast_line[]` (`date`, `value`); `monthly_lows[]` (`month`, `low`); `low_forecast_line[]` (`date`, `value`) |
+| `valuation` | `present_price`; `diluted_shares`; `balance_sheet_date`; `profit_period`; `required_return`; `tax_rate`; `net_assets`; `net_assets_per_share`; `tangible_net_assets`; `tangible_net_assets_per_share`; `current_sales`; `current_profit`; `average_margin`; `margin_years`; `estimates[]` (`basis`, `required_return`, `total`, `per_share`); `market_value`; `enterprise_value`; `price_not_explained`; `price_compared_with` |
 
 Notes on the less obvious fields:
 
@@ -99,6 +101,10 @@ Notes on the less obvious fields:
 * `revenue_growth.lynch_ratio` is Peter Lynch's dividend-adjusted PEG, `(EPS growth % + dividend yield %) / P/E`
   with whole-number percentages: below 1 poor, 1.5 okay, 2 or more what Lynch looked for.
 * `record_of_stock.rows` covers only fiscal years whose price window is fully covered by the price history.
+* `valuation.estimates[].basis` is `current_profit` or `average_margin`, each at three required returns. Rates,
+  margins and `price_not_explained` are fractions (0.09 is 9 %); totals are whole currency units. Values can be
+  negative. `price_compared_with` is `current_profit`, or `net_assets` when the company is losing money. No
+  growth is assumed, and statements in a currency other than the price's are not converted.
 * `trend` and the `*_line` / `*_points` / `monthly_lows` series in `risk_reward` are the data behind the charts.
 
 Definitions of every figure are in the README's [Calculation Notes](../README.md#calculation-notes) and
@@ -120,6 +126,9 @@ relevant, `figure`, `needed` and `available`.
 | `price_above_range` | the present price is above the forecast high, so there is no up/down ratio |
 | `eps_duplicate` | two EPS announcements matched one quarter; the earlier was used |
 | `eps_unattributed` | an EPS announcement could not be matched to a quarter and was dropped |
+| `current_loss` | the company is losing money, so its value on current profits is negative |
+| `average_loss` | operating margins averaged below zero, so the value on them is negative |
+| `not_applicable` | no current assets reported (banks, insurers, many property companies): no profit-based value |
 | `section_failed` | the section raised an error and is `null` |
 
 ## Compatibility

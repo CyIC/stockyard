@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Section results: frozen, structured, never formatted text (ADR-0002, design §5.4)."""
+import datetime
 from dataclasses import dataclass
 
 
@@ -137,4 +138,40 @@ class FundamentalsResult:
     years: tuple  # ((fiscal_year, period_end, revenue, net_income, reported_eps), ...)
     current: dict | None
     history: dict
+    warnings: tuple
+
+
+@dataclass(frozen=True)
+class ValuationEstimate:
+    """The business valued on one profit figure at one required return."""
+
+    basis: str  # "current_profit" or "average_margin"
+    required_return: float
+    total: float
+    per_share: float | None
+
+
+@dataclass(frozen=True)
+class ValuationResult:  # pylint: disable=too-many-instance-attributes
+    """What today's business is worth with no growth, beside what it costs to buy."""
+
+    present_price: float | None
+    diluted_shares: float | None
+    balance_sheet_date: datetime.date | None
+    profit_period: str | None
+    required_return: float
+    tax_rate: float
+    net_assets: float | None
+    net_assets_per_share: float | None
+    tangible_net_assets: float | None
+    tangible_net_assets_per_share: float | None
+    current_sales: float | None
+    current_profit: float | None  # operating income over profit_period
+    average_margin: float | None
+    margin_years: int
+    estimates: tuple
+    market_value: float | None
+    enterprise_value: float | None
+    price_not_explained: float | None  # fraction of the price above price_compared_with
+    price_compared_with: str | None  # "current_profit" or "net_assets"
     warnings: tuple

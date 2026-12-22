@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 
+## [Unreleased]
+
+### Added
+    * Valuation of today's business with no growth, beside what it costs to buy: `stockyard valuation TICKER`
+      (`--return PERCENT`), `!value TICKER`, and a new last section in `stockyard report` and `!sr`
+
 ## [1.0.1] - 2026-12-21
 
 ### Added

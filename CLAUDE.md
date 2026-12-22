@@ -106,7 +106,8 @@ plan), `docs/adr/` (decisions), `CONTEXT.md` (glossary; its terms win).
   record on miss / replay on hit), `fundamentals.py` (fiscal-year alignment, ADR-0001), `tickers.py` (validation,
   the trust boundary), `errors.py`, `yfinance_source.py` (yfinance labels -> stockyard column names)
 - **src/stockyard/research/** - `definitions.py` (SSG formulas, design §5.7), `price_stats.py` (shared per-year
-  price figures), `sections.py` (one pure function per section), `report.py` (`build_report`), `models.py`
+  price figures), `sections.py` (one pure function per section), `valuation.py`
+  (`docs/design/valuation.md`), `report.py` (`build_report`), `models.py`
 - **src/stockyard/render/** - `text.py`, `discord.py` (2000-character messages), `json.py`
   (`stockyard.report/1`), `charts.py` (matplotlib OO `Figure` API only, thread-safe)
 - **src/stockyard/bot/** - Warren: command parsing, `!sr` built off the event loop
@@ -142,6 +143,7 @@ bump-my-version patch|minor|major                     # version management
 ## Bot Commands
 
 - `!stock_report <ticker>` or `!sr <ticker>` - Stock Selection Guide report with charts
+- `!value <ticker>` or `!valuation <ticker>` - what today's business is worth, beside what it costs
 - `!help` - available commands
 
 ## Configuration

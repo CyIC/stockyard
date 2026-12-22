@@ -50,6 +50,10 @@ Past EPS, Record of Stock, Trend, Cash Position, Revenue Growth, Earnings Growth
 Section ids: `fundamentals`, `past_sales`, `past_eps`, `record_of_stock`, `trend`, `cash_position`,
 `revenue_growth`, `earnings_growth`, `risk_reward`.
 
+### Valuation
+What today's business is worth with no growth: net assets, and current profits continued forever, beside what it
+costs to buy (market value and enterprise value). Not part of the SSG worksheet. Section id: `valuation`.
+
 ### Zones
 The division of the range between a Risk & Reward forecast low and forecast high: **Buy** is the lowest
 25 %, **Maybe** the middle 50 %, **Sell** the top 25 % (current BetterInvesting convention). The top of

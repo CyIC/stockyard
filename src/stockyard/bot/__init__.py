@@ -33,6 +33,7 @@ HELP = (
     "Hi! I'm Warren, the Cypress Investment Club's research assistant. I don't know or save your name.\n"
     "```\n"
     "!stock_report <ticker>  Stock Selection Guide report for a ticker (also !sr)\n"
+    "!value <ticker>         What today's business is worth, beside what it costs (also !valuation)\n"
     "!help                   This message\n"
     "```"
 )
@@ -45,7 +46,9 @@ DISCORD_SECTIONS = (  # report order; fundamentals is for the CLI and JSON only
     ("revenue_growth", text.revenue_growth, None),
     ("earnings_growth", text.earnings_growth, None),
     ("risk_reward", text.risk_reward, charts.risk_reward),
+    ("valuation", text.valuation, None),
 )
+VALUATION_SECTIONS = (("valuation", text.valuation, None),)
 
 
 def parse_command(content: str, application_id) -> tuple[str, str]:
@@ -58,13 +61,13 @@ def parse_command(content: str, application_id) -> tuple[str, str]:
     return parts[0].lower(), (parts[1].strip() if len(parts) > 1 else "")
 
 
-def _prepare(ticker: str, chart_dir: Path) -> list[tuple[str, object]]:
+def _prepare(ticker: str, chart_dir: Path, sections) -> list[tuple[str, object]]:
     """Fetch, analyse and render in a worker thread; return ("text", message) and ("file", path) items."""
     as_of = new_york_today()
     data = fetch_stock_data(ticker, cache=Cache(Settings.from_env().data_dir, today=as_of))
-    report = build_report(data, as_of, sections=[name for name, _, _ in DISCORD_SECTIONS])
+    report = build_report(data, as_of, sections=[name for name, _, _ in sections])
     items = []
-    for name, render_text, render_charts in DISCORD_SECTIONS:
+    for name, render_text, render_charts in sections:
         result = report.sections[name]
         if result is None:
             items.append(("text", f"__**{name}**__ failed; see the warnings."))
@@ -76,37 +79,52 @@ def _prepare(ticker: str, chart_dir: Path) -> list[tuple[str, object]]:
 
 
 async def stock_report(message, argument: str) -> None:
-    """!stock_report / !sr: build the report off the event loop and post it."""
+    """!stock_report / !sr: the full report with charts."""
     if not argument:
         await message.reply("!stock_report requires a ticker symbol, e.g. `!sr MSFT`.")
         return
+    if await _post(message, argument, DISCORD_SECTIONS, "Stock Report"):
+        await message.channel.send("✅ __**Stock Report Finished!**__")
+
+
+async def value(message, argument: str) -> None:
+    """!value / !valuation: the valuation section alone."""
+    if not argument:
+        await message.reply("!value requires a ticker symbol, e.g. `!value MSFT`.")
+        return
+    await _post(message, argument, VALUATION_SECTIONS, "Valuation")
+
+
+async def _post(message, argument: str, sections, title: str) -> bool:
+    """Build ``sections`` off the event loop and post them; True if everything was sent."""
     try:
         ticker = validate_ticker(argument)
     except InvalidTicker:
         await message.reply(f"`{argument[:20]}` doesn't look like a ticker symbol.")
-        return
+        return False
     await message.add_reaction("⏳")
     try:
         with tempfile.TemporaryDirectory() as chart_dir:  # per request: concurrent reports never share files
-            items = await asyncio.to_thread(_prepare, ticker, Path(chart_dir))
+            items = await asyncio.to_thread(_prepare, ticker, Path(chart_dir), sections)
             for kind, payload in items:
                 if kind == "text":
                     await message.channel.send(payload)
                 else:
                     with open(payload, "rb") as handle:
                         await message.channel.send(file=discord.File(handle, filename=payload.name))
-        await message.channel.send("✅ __**Stock Report Finished!**__")
+        return True
     except DataUnavailable:
         await _failed(message, f"No data available for {ticker}.")
     except UpstreamError as exc:
-        LOGGER.warning("stock report for %s: %s", ticker, exc)
+        LOGGER.warning("%s for %s: %s", title.lower(), ticker, exc)
         await _failed(message, RATE_LIMITED if isinstance(exc, RateLimited) else UNREACHABLE)
     except Exception:  # pylint: disable=broad-exception-caught  # report it in the channel, log the details
-        LOGGER.exception("stock report for %s failed", ticker)
-        await _failed(message, "❌ __**Stock Report Failed!**__")
+        LOGGER.exception("%s for %s failed", title.lower(), ticker)
+        await _failed(message, f"❌ __**{title} Failed!**__")
     finally:
         with contextlib.suppress(discord.errors.Forbidden, discord.errors.NotFound):
             await message.clear_reaction("⏳")
+    return False
 
 
 async def _failed(message, reply: str) -> None:
@@ -127,6 +145,8 @@ async def handle_message(message, client_user, application_id) -> None:
             await message.reply(HELP)
         case "!stock_report" | "!sr":
             await stock_report(message, argument)
+        case "!value" | "!valuation":
+            await value(message, argument)
         case _:
             await message.reply("Command not recognized. Try `!help`.")
 

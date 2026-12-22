@@ -18,6 +18,7 @@ EXPECTED_IDS = (
     "revenue_growth",
     "earnings_growth",
     "risk_reward",
+    "valuation",
 )
 
 

@@ -71,6 +71,27 @@ SECTION_KEYS = {
         "monthly_lows",
         "low_forecast_line",
     },
+    "valuation": {
+        "present_price",
+        "diluted_shares",
+        "balance_sheet_date",
+        "profit_period",
+        "required_return",
+        "tax_rate",
+        "net_assets",
+        "net_assets_per_share",
+        "tangible_net_assets",
+        "tangible_net_assets_per_share",
+        "current_sales",
+        "current_profit",
+        "average_margin",
+        "margin_years",
+        "estimates",
+        "market_value",
+        "enterprise_value",
+        "price_not_explained",
+        "price_compared_with",
+    },
 }
 ROW_KEYS = {
     ("fundamentals", "years"): {"fiscal_year", "period_end", "revenue", "net_income", "reported_eps"},
@@ -88,6 +109,7 @@ ROW_KEYS = {
     ("risk_reward", "eps_forecast_line"): {"date", "value"},
     ("risk_reward", "monthly_lows"): {"month", "low"},
     ("risk_reward", "low_forecast_line"): {"date", "value"},
+    ("valuation", "estimates"): {"basis", "required_return", "total", "per_share"},
 }
 
 

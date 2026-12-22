@@ -221,9 +221,12 @@ Run it as `poetry run stockyard ...` or `python -m stockyard ...` if the script 
 | `revenue-growth` | revenue growth, dividends, current P/E and Lynch's dividend-adjusted ratio |
 | `earnings-growth` | net income year over year |
 | `risk-reward` | forecast high, low estimates, zones, up/down ratios and price target |
+| `valuation` | what today's business is worth with no growth, beside what it costs to buy |
 
 Options for every command: `--json`, `--charts DIR` (writes `trend_*.png` / `risk_*.png` for the sections that
 have charts), `--no-cache` (skip the same-day cache), `-v` (debug logging on stderr).
+
+`valuation` also takes `--return PERCENT`, the yearly return you require (default 9).
 
 Only the result is written to stdout; logs and errors go to stderr. Exit codes: `0` success (warnings may be
 present), `1` internal error, `2` usage error or invalid ticker, `3` no data for the ticker, `4` Yahoo Finance
@@ -256,6 +259,7 @@ poetry run warren        # or: python -m stockyard.bot
 | Command | What it does |
 |---|---|
 | `!stock_report TICKER` (or `!sr TICKER`) | posts the full report with trend and risk/reward charts |
+| `!value TICKER` (or `!valuation TICKER`) | posts the valuation on its own |
 | `!help` | lists the commands |
 
 Warren builds the report off Discord's event loop, so one slow lookup doesn't stall the bot.
@@ -303,6 +307,23 @@ yield and a P/E of 20 give (12 + 2) ÷ 20 = 0.7. Lynch's reading: below 1 is poo
 what you're looking for. It appears in the Revenue Growth section of the text and Discord reports (labelled
 "Lynch dividend-adjusted ratio") and as `lynch_ratio` in the JSON. It replaces the 0.1 formula, which mixed
 units.
+
+**Valuation.** What the business is worth as it stands today. Nothing is forecast to grow, so most healthy
+companies cost more than these figures; the gap is what the price expects from the future.
+
+| Figure | How it is calculated |
+|---|---|
+| Net assets | common shareholders' equity, latest quarter; *tangible* leaves out goodwill and other intangibles |
+| Current profits | operating income over the last four quarters, less 25 % tax, ÷ required return; then less debt, minority interest and preferred stock, plus cash and short-term investments |
+| Average margin | the same, using the average operating margin of up to four fiscal years (at least three) × current sales |
+| Required return | 9 %, with one point either side always shown |
+| Market value | present price × diluted shares |
+| Enterprise value | market value + debt + minority interest + preferred stock − cash and short-term investments |
+| Not explained | `(price − value per share) ÷ price`, against current profits, or net assets if the company is losing money |
+
+Losses give negative values, with a warning. Companies that report no current assets (banks, insurers, many
+property companies) get net assets and market value only. **Foreign companies that report in another currency
+are not converted**, so their valuation is wrong. See the [valuation design](docs/design/valuation.md).
 
 All prices are split-adjusted but not dividend-adjusted, so historical highs and lows match what was quoted
 at the time, apart from splits.
