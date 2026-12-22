@@ -32,6 +32,7 @@ matplotlib = "^3.8.3"
 python-json-logger = "2.0.7"
 tzdata = ">=2024.1"  # IANA zones for zoneinfo on Windows and distroless images (stockyard.clock)
 lxml = "^6.0"  # yfinance get_earnings_dates() uses pandas.read_html, which needs lxml; yfinance does not declare it
+jsonschema = "^4.23"  # validates valuation inputs files against stockyard/schemas/
 
 
 # PEP 735 dependency groups: single source of truth for tooling versions.
