@@ -13,6 +13,8 @@ from curl_cffi import requests as curl_requests
 INCOME_FIELD_MAP = {
     "revenue": ["Total Revenue"],
     "net_income": ["Net Income", "Net Income Common Stockholders"],
+    "operating_income": ["Operating Income", "Total Operating Income As Reported"],
+    "diluted_shares": ["Diluted Average Shares"],
 }
 
 BALANCE_FIELD_MAP = {
@@ -28,6 +30,14 @@ BALANCE_FIELD_MAP = {
     "short_term_debt": ["Current Debt", "Current Debt And Capital Lease Obligation"],
     "other_current_liabilities": ["Other Current Liabilities"],
     "current_liabilities": ["Current Liabilities", "Total Current Liabilities"],
+}
+
+VALUATION_FIELD_MAP = {  # balance-sheet items the Cash Position section does not list
+    "total_debt": ["Total Debt"],
+    "stockholders_equity": ["Common Stock Equity", "Stockholders Equity"],
+    "tangible_net_assets": ["Tangible Book Value", "Net Tangible Assets"],
+    "minority_interest": ["Minority Interest"],
+    "preferred_stock": ["Preferred Stock"],
 }
 
 CASHFLOW_FIELD_MAP = {

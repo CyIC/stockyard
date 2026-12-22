@@ -15,6 +15,7 @@ from stockyard.data.yfinance_source import (
     BALANCE_FIELD_MAP,
     CASHFLOW_FIELD_MAP,
     INCOME_FIELD_MAP,
+    VALUATION_FIELD_MAP,
     RateLimitWatch,
     _remap_columns,
     rate_limit_watch,
@@ -148,12 +149,13 @@ def _fetch_watching_upstream(ticker: str, stock, rate_limits: RateLimitWatch | N
 
 def _fetch(ticker: str, stock) -> StockData:
     income_annual = _statement(stock.financials, INCOME_FIELD_MAP)
+    balance_fields = {**BALANCE_FIELD_MAP, **VALUATION_FIELD_MAP}
     return StockData(
         ticker=ticker,
         income_annual=income_annual,
         income_quarterly=_statement(stock.quarterly_financials, INCOME_FIELD_MAP),
-        balance_annual=_statement(stock.balance_sheet, BALANCE_FIELD_MAP),
-        balance_quarterly=_statement(stock.quarterly_balance_sheet, BALANCE_FIELD_MAP),
+        balance_annual=_statement(stock.balance_sheet, balance_fields),
+        balance_quarterly=_statement(stock.quarterly_balance_sheet, balance_fields),
         cashflow_annual=_statement(stock.cashflow, CASHFLOW_FIELD_MAP),
         cashflow_quarterly=_statement(stock.quarterly_cashflow, CASHFLOW_FIELD_MAP),
         earnings=_earnings(stock, max(MIN_EARNINGS_ROWS, 4 * len(income_annual) + 12)),

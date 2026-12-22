@@ -24,6 +24,7 @@ SECTION_TITLES = [
     "Revenue Growth",
     "Earnings Growth",
     "Evaluating Risk & Reward",
+    "Valuation",
 ]
 
 
@@ -193,3 +194,24 @@ def test_a_rate_limit_says_so_and_upstream_failures_are_logged(monkeypatch, capl
         reply = _replies(_handle(_message("!sr ibm")))[-1]
     assert "rate-limiting" in reply and "few minutes" in reply
     assert any("rate limited" in record.getMessage() for record in caplog.records)
+
+
+@pytest.mark.parametrize("command", ["!value", "!valuation"])
+def test_value_posts_only_the_valuation(company, command):
+    message = _handle(_message(f"{command} ibm"))
+    sent = _sent(message)
+    assert company[0][0] == "IBM"
+    assert len(sent) == 1 and "Valuation" in sent[0] and "Net assets" in sent[0]
+
+
+def test_value_needs_a_ticker_and_is_in_the_help():
+    assert "!value requires a ticker" in _replies(_handle(_message("!value")))[0]
+    assert "!value" in _replies(_handle(_message("!help")))[0]
+
+
+def test_a_failed_valuation_says_so(monkeypatch):
+    def broken(ticker, **kwargs):
+        raise RuntimeError("bug")
+
+    monkeypatch.setattr(bot, "fetch_stock_data", broken)
+    assert "Valuation Failed" in _replies(_handle(_message("!value ibm")))[-1]

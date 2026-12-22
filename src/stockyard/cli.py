@@ -19,6 +19,7 @@ from stockyard.data.tickers import InvalidTicker, validate_ticker
 from stockyard.render import charts, text
 from stockyard.render import json as json_render
 from stockyard.research.report import SECTION_IDS, build_report
+from stockyard.research.valuation import REQUIRED_RETURN
 
 LOGGER = logging.getLogger(__name__)
 
@@ -32,10 +33,19 @@ COMMANDS = {  # command -> (section id, help)
     "revenue-growth": ("revenue_growth", "Revenue growth (Lynch ratio)"),
     "earnings-growth": ("earnings_growth", "Earnings growth"),
     "risk-reward": ("risk_reward", "Evaluating risk and reward"),
+    "valuation": ("valuation", "What today's business is worth, beside what it costs"),
 }
 TEXT = {name: getattr(text, name) for name in SECTION_IDS}
 CHARTS = {"trend": charts.trend, "risk_reward": charts.risk_reward}
 EXIT_CODES = {DataUnavailable: (3, "data_unavailable"), UpstreamError: (4, "upstream_error")}
+
+
+def _percent(raw: str) -> float:
+    """A required return typed as a percentage, as a fraction."""
+    value = float(raw)
+    if not 2 <= value <= 50:  # also rejects NaN; 2 keeps the lowest of the three rates shown above zero
+        raise ValueError(raw)
+    return value / 100
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -55,7 +65,16 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, metavar="command")
     commands.add_parser("report", parents=[common], help="every section")
     for command, (_, description) in COMMANDS.items():
-        commands.add_parser(command, parents=[common], help=description)
+        section = commands.add_parser(command, parents=[common], help=description)
+        if command == "valuation":
+            section.add_argument(
+                "--return",
+                dest="required_return",
+                metavar="PERCENT",
+                type=_percent,
+                default=REQUIRED_RETURN,
+                help="yearly return you require, 2 to 50 (default 9)",
+            )
     return parser
 
 
@@ -93,7 +112,12 @@ def _run(args) -> int:
     try:
         as_of = new_york_today()
         cache = None if args.no_cache else Cache(Settings.from_env().data_dir, today=as_of)
-        report = build_report(fetch_stock_data(ticker, cache=cache), as_of, sections=sections)
+        report = build_report(
+            fetch_stock_data(ticker, cache=cache),
+            as_of,
+            sections=sections,
+            required_return=getattr(args, "required_return", REQUIRED_RETURN),
+        )
         chart_paths = []
         if args.charts:
             args.charts.mkdir(parents=True, exist_ok=True)

@@ -25,6 +25,7 @@ COMMANDS = {
     "revenue-growth": "revenue_growth",
     "earnings-growth": "earnings_growth",
     "risk-reward": "risk_reward",
+    "valuation": "valuation",
 }
 
 
@@ -195,3 +196,21 @@ def test_report_level_warnings_are_listed_in_text(capsys, monkeypatch):
 def test_help_says_how_to_run_warren(capsys):
     code, out, _ = _run(capsys, "--help")
     assert code == 0 and "warren" in out and "DISCORD_TOKEN" in out
+
+
+@pytest.mark.usefixtures("calls")
+def test_valuation_takes_a_required_return_in_percent(capsys):
+    _, out, _ = _run(capsys, "valuation", "IBM", "--return", "12", "--json")
+    section = json.loads(out)["sections"]["valuation"]
+    assert section["required_return"] == 0.12
+    assert {row["required_return"] for row in section["estimates"]} == {0.11, 0.12, 0.13}
+
+
+@pytest.mark.parametrize("value", ["1", "0", "-5", "51", "nan", "nine"])
+def test_an_unreasonable_required_return_is_a_usage_error(capsys, value):
+    code, out, err = _run(capsys, "valuation", "IBM", f"--return={value}")
+    assert code == 2 and out == "" and "--return" in err
+
+
+def test_only_valuation_takes_a_required_return(capsys):
+    assert _run(capsys, "past-eps", "IBM", "--return", "9")[0] == 2

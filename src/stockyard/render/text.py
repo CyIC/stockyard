@@ -14,6 +14,7 @@ from stockyard.research.models import (
     RevenueGrowthResult,
     RiskRewardResult,
     TrendResult,
+    ValuationResult,
 )
 
 NA = "n/a"
@@ -316,3 +317,49 @@ def fundamentals(result: FundamentalsResult) -> RenderedSection:
     lines.append(f"{history['complete_fiscal_years']} complete fiscal year(s); history {verdict}")
     lines += _warnings(result.warnings)
     return RenderedSection("Fundamentals", "\n".join(lines))
+
+
+ESTIMATE_LABELS = {"current_profit": "Current profits", "average_margin": "Average margin"}
+COMPARED_WITH = {"current_profit": "current profits", "net_assets": "net assets"}
+
+
+def _price_verdict(result: ValuationResult) -> list[str]:
+    if result.price_not_explained is None:
+        return []
+    share, worth = result.price_not_explained, COMPARED_WITH[result.price_compared_with]
+    if share < 0:
+        return ["", f"The price is {-share:.0%} below {worth}."]
+    return ["", f"{share:.0%} of the price is not explained by {worth}."]
+
+
+def valuation(result: ValuationResult) -> RenderedSection:
+    """Valuation: net assets and current profits with no growth, beside market and enterprise value."""
+    rows = [
+        ["Net assets", _money(result.net_assets), _per_share(result.net_assets_per_share)],
+        ["Tangible net assets", _money(result.tangible_net_assets), _per_share(result.tangible_net_assets_per_share)],
+    ]
+    rows += [
+        [
+            f"{ESTIMATE_LABELS[row.basis]}, {row.required_return * 100:g}% return",
+            _money(row.total),
+            _per_share(row.per_share),
+        ]
+        for row in result.estimates
+    ]
+    rows += [
+        ["Market value", _money(result.market_value), _per_share(result.present_price)],
+        ["Enterprise value", _money(result.enterprise_value), NA],
+    ]
+    lines = _table(["LINE ITEM", "TOTAL", "PER SHARE"], rows) + _price_verdict(result) + [""]
+    lines.append(f"Balance sheet: {result.balance_sheet_date or NA}. Profit: {result.profit_period or NA}.")
+    if result.estimates:
+        lines.append(
+            f"Assumes no growth, a {result.required_return * 100:g}% required return and {result.tax_rate:.0%} tax."
+        )
+        if result.average_margin is not None:
+            lines.append(
+                f"Average margin: {result.average_margin:.1%} over {result.margin_years} years, on today's sales."
+            )
+        lines.append("Most healthy companies cost more than this, because the price includes expected growth.")
+    lines += _warnings(result.warnings)
+    return RenderedSection("Valuation", "\n".join(lines))

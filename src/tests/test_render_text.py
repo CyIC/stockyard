@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Terminal/text rendering of section results (design §6)."""
+import dataclasses
 import datetime
 import re
 
@@ -20,6 +21,8 @@ from stockyard.research.models import (
 )
 from stockyard.research.definitions import Zones
 from stockyard.research.price_stats import PriceStatsRow
+from stockyard.research.report import build_report
+from tests.fixture_replay import load_stock_data
 
 
 def _past_sales(**overrides):
@@ -279,3 +282,28 @@ def test_half_a_million_rounds_up():
     rows = (CashRow("total_cash", "cash", 65_144_500_000.0, -2_500_000.0, None, None, None),)
     body = text.cash_position(CashPositionResult("FY2025", "FY2024", None, rows, ())).body
     assert "$65,145M" in body and "-$3M" in body  # half up, as financial readers expect; not Python's half-to-even
+
+
+def test_valuation_shows_worth_beside_cost_and_its_assumptions():
+    data, as_of = load_stock_data("IBM")
+    rendered = text.valuation(build_report(data, as_of, sections=["valuation"]).sections["valuation"])
+    rows = {parts[0]: parts[1:] for parts in (re.split(r"\s{2,}", line) for line in rendered.body.splitlines())}
+
+    assert rendered.title == "Valuation"
+    assert rows["LINE ITEM"] == ["TOTAL", "PER SHARE"]
+    assert rows["Net assets"][1] == "$37.27" and rows["Tangible net assets"][1] == "-$55.56"
+    assert [rows[f"Current profits, {rate}% return"][1] for rate in (8, 9, 10)] == ["$66.41", "$52.42", "$41.23"]
+    assert rows["Average margin, 9% return"][1] == "$37.00"
+    assert rows["Market value"][1] == "$248.14" and rows["Enterprise value"][1] == "n/a"
+    assert "79% of the price is not explained by current profits" in rendered.body
+    for assumption in ("9% required return", "25% tax", "no growth", "12 months to 2026-09-30", "2026-09-30", "15.8%"):
+        assert assumption in rendered.body
+    assert max(len(line) for line in rendered.body.splitlines()) <= 100
+
+
+def test_valuation_below_net_assets_and_a_loss_read_plainly():
+    data, as_of = load_stock_data("RDDT")
+    result = build_report(data, as_of, sections=["valuation"]).sections["valuation"]
+    assert "-$6.26" in text.valuation(result).body and "lost money on average" in text.valuation(result).body
+    cheap = dataclasses.replace(result, price_not_explained=-0.25, price_compared_with="net_assets")
+    assert "25% below net assets" in text.valuation(cheap).body

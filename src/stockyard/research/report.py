@@ -7,6 +7,7 @@ from stockyard.data.fundamentals import aligned_annual_fundamentals
 from stockyard.data.snapshot import StockData
 from stockyard.report_warning import ReportWarning
 from stockyard.research import sections as section_functions
+from stockyard.research.valuation import REQUIRED_RETURN, valuation
 
 SECTIONS = {
     "fundamentals": section_functions.fundamentals_table,
@@ -18,6 +19,7 @@ SECTIONS = {
     "revenue_growth": section_functions.revenue_growth,
     "earnings_growth": section_functions.earnings_growth,
     "risk_reward": section_functions.risk_reward,
+    "valuation": valuation,
 }
 SECTION_IDS = tuple(SECTIONS)
 
@@ -34,11 +36,14 @@ class Report:
     warnings: tuple
 
 
-def build_report(data: StockData, as_of: datetime.date, sections=None) -> Report:
+def build_report(
+    data: StockData, as_of: datetime.date, sections=None, required_return: float = REQUIRED_RETURN
+) -> Report:
     """Run ``sections`` (default: all) in report order.
 
     A section that raises becomes ``None`` with a ``section_failed`` warning; the others are unaffected.
 
+    :param required_return: yearly return the valuation section assumes, as a fraction
     :raises ValueError: for an unknown section id
     """
     requested = SECTION_IDS if sections is None else tuple(sections)
@@ -51,8 +56,9 @@ def build_report(data: StockData, as_of: datetime.date, sections=None) -> Report
     for name in SECTION_IDS:
         if name not in requested:
             continue
+        options = {"required_return": required_return} if name == "valuation" else {}
         try:
-            results[name] = SECTIONS[name](data, fundamentals, as_of)
+            results[name] = SECTIONS[name](data, fundamentals, as_of, **options)
         except Exception as exc:  # pylint: disable=broad-exception-caught  # one section must not sink the report
             results[name] = None
             warnings.append(ReportWarning("section_failed", f"{name} failed: {exc}", section=name))
