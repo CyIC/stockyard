@@ -1,6 +1,6 @@
 # Company valuation — design (v1.1)
 
-**Status:** proposed 2026-12-21; awaiting the owner's approval. No code until then.
+**Status:** reviewed by the owner 2026-12-21, who added D30 and D31; listed companies being built first (§9).
 
 ## 1. What it answers
 
@@ -25,10 +25,12 @@ can supply.
 | D23 | Value the current business only: no growth input, no DCF, no Graham formula. | owner |
 | D24 | Show intrinsic value beside the cost to buy; no peer multiples. | owner |
 | D25 | Look the company up at the SEC; if it is an IPO with a prospectus, or nothing is found, ask for an inputs file. | owner |
-| D26 | Never read figures out of a prospectus automatically (§5). | proposed |
-| D27 | Profit is **operating income, last 12 months**, taxed at a flat **25 %**. | proposed |
-| D28 | Required return: **9 %** by default, with 8 % and 10 % always shown; `--return` overrides. | proposed |
-| D29 | Banks, insurers and other lenders show net assets and market value only. | proposed |
+| D26 | Never read figures out of a prospectus automatically (§5). | proposed, reviewed |
+| D27 | Profit is **operating income, last 12 months**, taxed at a flat **25 %**. | proposed, reviewed |
+| D28 | Required return: **9 %** by default, with one point either side always shown; `--return` overrides. | proposed, reviewed |
+| D29 | Banks, insurers and other lenders show net assets and market value only. | proposed, reviewed |
+| D30 | Second opinion: the **average operating margin of up to four fiscal years × current sales**, not average past profit, which would mark down companies for having grown. | owner |
+| D31 | **Losses are shown as negative values**, with a warning, not as `n/a`. | owner |
 
 This supersedes the plan to add Graham's revised value in 1.1 (D7).
 
@@ -36,34 +38,36 @@ This supersedes the plan to add Graham's revised value in 1.1 (D7).
 
 | Figure | Definition |
 |---|---|
-| Net assets | stockholders' equity, latest quarter |
+| Net assets | common stockholders' equity, latest quarter |
 | Tangible net assets | net assets − goodwill and other intangibles |
-| Current profit | sum of the last four quarters' operating income |
+| Current profit | sum of the last four quarters' operating income; the latest fiscal year if four consecutive quarters are not available |
 | Value of current profits | current profit × (1 − 25 %) ÷ required return − total debt + cash and short-term investments − minority interest − preferred stock |
-| Caution case | the same, using average operating income over the fiscal years available |
+| Value at the average margin | the same, using (mean operating margin of the last four fiscal years) × current sales as the profit; `null` with fewer than three years |
 | Market value | price × diluted shares |
 | Enterprise value | market value + total debt + minority interest + preferred stock − cash and short-term investments |
-| Not explained by current profits | (price − value of current profits per share) ÷ price; against net assets when there are no current profits |
+| Not explained by current profits | (price − value of current profits per share) ÷ price, counting a negative value as zero; against net assets when the company is losing money |
 
 * Per-share figures divide by diluted shares from the latest quarter.
-* **Current profit ≤ 0 gives `null`** with a warning, never a negative value. The same rule applies to the caution case.
+* **A loss gives a negative value**, with a `current_loss` or `average_loss` warning. It means "if these losses went on
+  forever", which no company allows, so it signals the size of the problem rather than a price. Shareholders cannot lose
+  more than they paid.
 * **Why operating income, not Yahoo's "EBIT":** that line includes one-off and non-operating items. IBM's 2022 is
   $2.4B on it against $8.2B of operating income.
 * **Why a flat tax rate:** reported rates swing with one-offs (Reddit 0.1 % one year, 26 % the next). 25 % approximates
   the 21 % US federal rate plus state tax.
 * **Known limits:** lease liabilities count as debt although operating income is already net of operating-lease
   cost, which slightly understates companies with many leases. Lending arms (IBM Financing) make debt look heavier
-  than it is. One year's profit can be unusually good or bad, which is what the caution case is for.
+  than it is. One year's profit can be unusually good or bad, which is what the average margin is for.
 
 ### Worked check (recorded data, 2026-11-11)
 
 These become the expected values in the tests.
 
-| Per share | Price | Net assets | Tangible | Profits at 8 / 9 / 10 % | Caution (9 %) | Not explained |
+| Per share | Price | Net assets | Tangible | Current profits at 8 / 9 / 10 % | Average margin (9 %) | Not explained |
 |---|---|---|---|---|---|---|
-| IBM | $248.14 | $37.27 | -$55.56 | $66.41 / $52.42 / $41.23 | $28.15 | 79 % |
-| MSFT | $520.78 | $63.19 | $44.74 | $206.42 / $183.59 / $165.33 | $135.73 | 65 % |
-| RDDT | $105.56 | $17.74 | $17.48 | $57.04 / $52.36 / $48.61 | n/a (average is a loss) | 50 % |
+| IBM | $248.14 | $37.27 | -$55.56 | $66.41 / $52.42 / $41.23 | $37.00 (15.8 %) | 79 % |
+| MSFT | $520.78 | $63.19 | $44.74 | $206.42 / $183.59 / $165.33 | $174.29 (44.7 %) | 65 % |
+| RDDT | $105.56 | $17.74 | $17.48 | $57.04 / $52.36 / $48.61 | -$6.26 (-16.6 %) | 50 % |
 
 ## 4. Finding the data
 
@@ -118,7 +122,14 @@ the company name, CIK and prospectus link for an IPO, or only the name as typed 
   "shares_after_offering":          {"value": 100.0, "page": 11},
   "options":                        {"value": 8.0, "average_strike": 3.00, "page": 12},
   "restricted_stock_units":         {"value": 2.0,   "page": 12},
-  "offer_price":                    {"low": 14.00, "high": 16.00, "page": 1}
+  "offer_price":                    {"low": 14.00, "high": 16.00, "page": 1},
+  "margin_history": {
+    "sales_last_12_months": {"value": 180.0, "page": 14},
+    "years": [
+      {"fiscal_year": 2025, "sales": 150.0, "operating_income": -40.0, "page": 14},
+      {"fiscal_year": 2024, "sales": 90.0,  "operating_income": -35.0, "page": 14}
+    ]
+  }
 }
 ```
 
@@ -128,13 +139,15 @@ the company name, CIK and prospectus link for an IPO, or only the name as typed 
 * **Last 12 months** = latest year + current interim − same interim a year earlier (here −40 − 15 + 22 = −33).
 * **Shares** = after the offering + restricted units + options net of what their exercise would buy back at the offer
   price. The headline count in a prospectus usually leaves these out.
+* **`margin_history` is optional**: up to four fiscal years. Prospectuses often show only two or three; with fewer than
+  three, the average-margin value is `null`.
 * **`offer_price` may be `null`** when there is no price, as for a private company. Net assets and the value of current
   profits are still shown; market value, enterprise value and the gap are `null`, and every option counts as a share.
 * **Validation:** every other figure needs a value and a page. Unknown fields, missing fields, text where a number belongs,
   or a low price above the high price are rejected with the field's name. Files over 64 KB are refused.
 
-Acme loses money, so there are no current profits to value. At $14–$16 it costs $1.52B–$1.74B, has net assets of
-$2.86 a share, and 80–82 % of the price is not covered by net assets.
+Acme loses money, so its value of current profits is negative: about -$15M, or -$0.14 a share, at 9 %. At $14–$16 it
+costs $1.52B–$1.74B, has net assets of $2.86 a share, and 80–82 % of the price is not covered by net assets.
 
 ## 7. Where it appears
 
@@ -148,6 +161,8 @@ $2.86 a share, and 80–82 % of the price is not covered by net assets.
 **New exit code 5, `inputs_needed`:** the company cannot be valued without an inputs file. With `--json` the error
 document also carries the blank file, the prospectus link if there is one, and `match`: `ipo` or `none`, so an agent can
 continue by itself and tell a typo from an IPO. This amends ADR-0003.
+
+`!valuation` is accepted as well as `!value`.
 
 Every valuation prints its assumptions (required return, tax rate, dates, source) and, when an
 inputs file was used, that the figures were entered by hand and from which document.

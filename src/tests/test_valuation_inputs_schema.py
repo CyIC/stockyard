@@ -35,7 +35,16 @@ def test_the_schema_itself_is_valid(schema):
 
 def test_the_documented_example_matches_the_schema(schema, example):
     assert _errors(schema, example) == []
-    assert set(example) == set(schema["required"]) == set(schema["properties"])
+    assert set(example) == set(schema["properties"])
+    assert set(schema["properties"]) - set(schema["required"]) == {"margin_history"}
+
+
+def test_margin_history_is_optional_and_holds_at_most_four_years(schema, example):
+    year = example["margin_history"]["years"][0]
+    example["margin_history"]["years"] = [year] * 5
+    assert _errors(schema, example)
+    del example["margin_history"]
+    assert _errors(schema, example) == []
 
 
 def test_a_private_company_needs_no_cik_or_offer_price(schema, example):

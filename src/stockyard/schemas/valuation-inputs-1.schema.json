@@ -116,6 +116,10 @@
           "type": "null"
         }
       ]
+    },
+    "margin_history": {
+      "description": "Optional: past sales and operating income, used to check whether current profit is normal.",
+      "$ref": "#/$defs/margin_history"
     }
   },
   "$defs": {
@@ -221,6 +225,54 @@
           "type": "integer",
           "minimum": 1,
           "description": "Page of the source document the figure is on."
+        }
+      }
+    },
+    "margin_history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sales_last_12_months",
+        "years"
+      ],
+      "properties": {
+        "sales_last_12_months": {
+          "description": "Sales for the latest year, plus the current interim period, minus the same months a year earlier.",
+          "$ref": "#/$defs/positive"
+        },
+        "years": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "fiscal_year",
+              "sales",
+              "operating_income",
+              "page"
+            ],
+            "properties": {
+              "fiscal_year": {
+                "type": "integer",
+                "minimum": 1900,
+                "maximum": 2200
+              },
+              "sales": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "operating_income": {
+                "type": "number"
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Page of the source document the figure is on."
+              }
+            }
+          }
         }
       }
     }
