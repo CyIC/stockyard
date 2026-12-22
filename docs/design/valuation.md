@@ -15,7 +15,8 @@ It shows three things together, for the whole company and per share:
 The gap between 2 and 3 is the part of the price today's profits do not support. Nearly every healthy company
 has one, because markets pay for growth. The output says so and never calls a stock cheap, expensive, buy or sell.
 
-It must work for listed companies and for IPOs known only from a prospectus.
+It must work for listed companies, for IPOs known only from a prospectus, and for any company whose figures someone
+can supply.
 
 ## 2. Decisions
 
@@ -23,7 +24,7 @@ It must work for listed companies and for IPOs known only from a prospectus.
 |---|---|---|
 | D23 | Value the current business only: no growth input, no DCF, no Graham formula. | owner |
 | D24 | Show intrinsic value beside the cost to buy; no peer multiples. | owner |
-| D25 | Look the company up at the SEC; if it is an IPO with a prospectus, ask for an inputs file. | owner |
+| D25 | Look the company up at the SEC; if it is an IPO with a prospectus, or nothing is found, ask for an inputs file. | owner |
 | D26 | Never read figures out of a prospectus automatically (§5). | proposed |
 | D27 | Profit is **operating income, last 12 months**, taxed at a flat **25 %**. | proposed |
 | D28 | Required return: **9 %** by default, with 8 % and 10 % always shown; `--return` overrides. | proposed |
@@ -71,7 +72,9 @@ These become the expected values in the tests.
    * **One match with a prospectus** (S-1, F-1, their amendments, or 424B): report it as an IPO, link the newest
      filing, and hand back a blank inputs file.
    * **Several matches:** list them with their SEC number (CIK) and let the user choose. Never guess.
-   * **No match:** data unavailable, as today.
+   * **No match, or a match with no prospectus:** hand back a blank inputs file too, for private companies, foreign
+     listings and anything else neither source covers. The message says plainly that nothing was found and to check
+     the spelling first, so a typo is not mistaken for an unlisted company.
 3. **An inputs file is supplied:** use it, and contact neither Yahoo nor the SEC.
 
 **SEC access rules:** free, no key, at most 10 requests a second, and each request must identify the caller with a
@@ -87,14 +90,15 @@ it. An automatic reader could later fill in the same file without changing anyth
 
 ## 6. The inputs file
 
-`stockyard.valuation-inputs/1`, JSON. The blank version arrives with the company name, CIK and prospectus link filled in.
+`stockyard.valuation-inputs/1`, JSON. The blank version arrives with whatever is known filled in:
+the company name, CIK and prospectus link for an IPO, or only the name as typed when nothing was found.
 
 ```json
 {
   "schema": "stockyard.valuation-inputs/1",
   "company": "Acme Robotics (example)",
   "cik": "0000000000",
-  "prospectus_url": "https://www.sec.gov/...",
+  "source_document": "https://www.sec.gov/...",
   "units": "millions",
   "balance_sheet_date": "2026-09-30",
   "financial_company": false,
@@ -112,7 +116,8 @@ it. An automatic reader could later fill in the same file without changing anyth
 }
 ```
 
-* **Balance-sheet figures come from the "pro forma as adjusted" column** of the Capitalization table. It already
+* **`source_document`** is required: a link, or the name of the report the page numbers refer to. **`cik`** may be `null`.
+* **For an IPO, balance-sheet figures come from the "pro forma as adjusted" column** of the Capitalization table. It already
   includes the money raised and the conversion of preferred stock, so neither can be counted twice.
 * **Last 12 months** = latest year + current interim − same interim a year earlier (here −40 − 15 + 22 = −33).
 * **Shares** = after the offering + restricted units + options net of what their exercise would buy back at the offer
@@ -128,15 +133,16 @@ $2.86 a share, and 80–82 % of the price is not covered by net assets.
 | Front end | Use |
 |---|---|
 | CLI | `stockyard valuation IBM`, `stockyard valuation "Acme Robotics"`, `stockyard valuation --from acme.json`; `--return 10`, plus the existing `--json` and `--no-cache` |
-| Warren | `!value IBM`; for an IPO it replies with the prospectus link and the blank file attached, and `!value` with the completed file attached gives the valuation |
+| Warren | `!value IBM`; for an IPO, or when nothing is found, it replies with the blank file attached (and the prospectus link if there is one), and `!value` with the completed file attached gives the valuation |
 | Full report | a `valuation` section at the end of `stockyard report` and `!sr`, for listed companies |
 | JSON | a `valuation` section in `stockyard.report/1` (adding a section is non-breaking) |
 
-**New exit code 5, `inputs_needed`:** found as an IPO, waiting for the file. With `--json` the error document also
-carries the prospectus link and the blank file, so an agent can continue by itself. This amends ADR-0003.
+**New exit code 5, `inputs_needed`:** the company cannot be valued without an inputs file. With `--json` the error
+document also carries the blank file, the prospectus link if there is one, and `match`: `ipo` or `none`, so an agent can
+continue by itself and tell a typo from an IPO. This amends ADR-0003.
 
 Every valuation prints its assumptions (required return, tax rate, dates, source) and, for an IPO, "figures entered by
-hand from the prospectus".
+hand from" and the source document.
 
 ## 8. Structure
 
