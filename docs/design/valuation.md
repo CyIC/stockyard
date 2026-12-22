@@ -73,8 +73,8 @@ These become the expected values in the tests.
      filing, and hand back a blank inputs file.
    * **Several matches:** list them with their SEC number (CIK) and let the user choose. Never guess.
    * **No match, or a match with no prospectus:** hand back a blank inputs file too, for private companies, foreign
-     listings and anything else neither source covers. The message says plainly that nothing was found and to check
-     the spelling first, so a typo is not mistaken for an unlisted company.
+     listings and anything else neither source covers. When nothing was found the message says so and asks to
+     check the spelling first, so a typo is not mistaken for an unlisted company.
 3. **An inputs file is supplied:** use it, and contact neither Yahoo nor the SEC.
 
 **SEC access rules:** free, no key, at most 10 requests a second, and each request must identify the caller with a
@@ -122,7 +122,9 @@ the company name, CIK and prospectus link for an IPO, or only the name as typed 
 * **Last 12 months** = latest year + current interim − same interim a year earlier (here −40 − 15 + 22 = −33).
 * **Shares** = after the offering + restricted units + options net of what their exercise would buy back at the offer
   price. The headline count in a prospectus usually leaves these out.
-* **Validation:** every figure needs a value and a page. Unknown fields, missing fields, text where a number belongs,
+* **`offer_price` may be `null`** when there is no price, as for a private company. Net assets and the value of current
+  profits are still shown; market value, enterprise value and the gap are `null`, and every option counts as a share.
+* **Validation:** every other figure needs a value and a page. Unknown fields, missing fields, text where a number belongs,
   or a low price above the high price are rejected with the field's name. Files over 64 KB are refused.
 
 Acme loses money, so there are no current profits to value. At $14–$16 it costs $1.52B–$1.74B, has net assets of
@@ -141,8 +143,8 @@ $2.86 a share, and 80–82 % of the price is not covered by net assets.
 document also carries the blank file, the prospectus link if there is one, and `match`: `ipo` or `none`, so an agent can
 continue by itself and tell a typo from an IPO. This amends ADR-0003.
 
-Every valuation prints its assumptions (required return, tax rate, dates, source) and, for an IPO, "figures entered by
-hand from" and the source document.
+Every valuation prints its assumptions (required return, tax rate, dates, source) and, when an
+inputs file was used, that the figures were entered by hand and from which document.
 
 ## 8. Structure
 
